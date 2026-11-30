@@ -206,6 +206,8 @@ export interface TranslationInput {
   body: string;
   /** 원문에 disclosure가 있으면 번역한 문구가 필요하다 */
   disclosure?: string;
+  /** 원문이 시리즈 글이면 번역한 시리즈 이름이 필요하다. 순서 번호는 원문에서 가져온다 */
+  series?: string;
 }
 
 /** posts/<slug>.md와 posts/en/<slug>.md는 폴더 깊이가 달라서 이미지 상대 경로의 ../ 개수가 다르다 */
@@ -216,13 +218,25 @@ function moveRelative(path: string, from: Lang, to: Lang): string {
   return path;
 }
 
+/** 원문 언어의 series와 짝인(같은 slug) 반대 언어 글들이 이미 쓰는 시리즈 이름 */
+function pairedSeriesNames(sources: PostSource[], series: string, from: Lang): string[] {
+  const seriesOf = (s: PostSource) => {
+    const split = splitPost(s.raw);
+    return "error" in split ? "" : String(split.front.series ?? "").trim();
+  };
+  const slugs = new Set(sources.filter((s) => s.dirLang === from && seriesOf(s) === series).map((s) => s.name));
+  const names = sources.filter((s) => s.dirLang !== from && slugs.has(s.name)).map(seriesOf);
+  return [...new Set(names.filter(Boolean))];
+}
+
 /**
  * published 원문 1편의 번역 초안을 반대 언어 폴더에 만든다(SPEC §9.2, §9.4).
  * 번역문은 클라이언트의 모델이 쓰고, 이 도구는 원문 확인, frontmatter 고정, 검사, 저장만 한다.
  */
 export function translatePost(root: string, input: TranslationInput): WriteResult {
   const to: Lang = input.from === "ko" ? "en" : "ko";
-  const original = readPostSources(root).find((s) => s.dirLang === input.from && s.name === input.slug);
+  const sources = readPostSources(root);
+  const original = sources.find((s) => s.dirLang === input.from && s.name === input.slug);
   if (!original) return { ok: false, errors: [`${input.from} 원문 ${input.slug}가 없다`] };
   const split = splitPost(original.raw);
   if ("error" in split) return { ok: false, errors: [`${original.path}: ${split.error}`] };
@@ -233,6 +247,22 @@ export function translatePost(root: string, input: TranslationInput): WriteResul
   }
   if (o.disclosure && !input.disclosure?.trim()) {
     return { ok: false, errors: [`원문에 disclosure가 있다. 번역한 disclosure 문구를 함께 넘긴다`] };
+  }
+
+  if (o.series && !input.series?.trim()) {
+    return { ok: false, errors: [`원문이 시리즈 '${o.series}'의 글이다. 번역한 series 이름을 함께 넘긴다`] };
+  }
+  if (!o.series && input.series?.trim()) {
+    return { ok: false, errors: [`원문에 series가 없다. 번역본에만 시리즈를 정하지 않는다`] };
+  }
+
+  if (o.series) {
+    // 이름이 다르면 반대 언어의 시리즈가 둘로 나뉜다
+    const names = pairedSeriesNames(sources, String(o.series).trim(), input.from);
+    if (names.length > 0 && !names.includes(input.series!.trim())) {
+      const list = names.map((n) => `'${n}'`).join(", ");
+      return { ok: false, errors: [`시리즈 '${o.series}'의 번역본은 이미 ${list} 이름을 쓴다. 같은 이름을 넘긴다`] };
+    }
   }
 
   // 본문 이미지는 번역본 위치 기준으로 실제 파일이 있어야 한다(Astro 빌드가 실패하기 전에 알려 준다)
@@ -266,6 +296,7 @@ export function translatePost(root: string, input: TranslationInput): WriteResul
     updated_at: null,
     disclosure: input.disclosure?.trim() || null,
     ...(o.sources ? { sources: o.sources } : {}),
+    ...(o.series ? { series: input.series?.trim(), series_order: o.series_order } : {}),
     // cover alt는 원문 언어 그대로다. 저장한 뒤 번역한다(publish-post 3단계, translate_post 설명).
     ...(cover ? { cover: { src: moveRelative(cover.src, input.from, to), alt: cover.alt } } : {}),
   };

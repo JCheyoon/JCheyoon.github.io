@@ -142,6 +142,8 @@ slug 규칙:
 | linkedin_text | string | 선택 | LinkedIn 게시 문구. 없으면 제목과 description (§9.3) |
 | sources | `{title, url, accessed}[]` | 선택 | 주요 출처 |
 | cover | `{src, alt}` | 선택 | 쓰면 alt 필수 |
+| series | string | 선택 | 시리즈 이름. `series_order`와 함께 쓴다 (§5.8) |
+| series_order | 1 이상의 정수 | 선택 | 시리즈 안의 순서. `series`와 함께 쓴다 (§5.8) |
 | lang | `ko` \| `en` | 선택 | 글의 언어. 기본 `ko`. 영어 글은 `src/content/posts/en/`에 둔다 (Phase 2) |
 | translated_from | `ko` \| `en` | 번역본만 | 원문의 언어. 원문과 번역본은 같은 slug를 쓴다 (Phase 2) |
 
@@ -153,6 +155,8 @@ slug 규칙:
 - reviewed 이상인 글 본문에 `[경험 추가 필요]` 또는 `[출처 확인 필요]`가 남아 있음
 - 본문에 제휴 링크 도메인(`src/data/affiliate-domains.json`)이 있는데 `disclosure`가 비어 있음
 - 목록에 없는 category, slug 형식 위반, slug 중복, alt 없는 이미지
+- `series`와 `series_order` 중 하나만 있음
+- 같은 언어의 같은 시리즈에서 `series_order`가 겹침(draft 포함)
 
 ### 5.3 단일 소스 파일
 
@@ -210,6 +214,24 @@ slug 규칙:
 - 제목은 본문과 일치해야 하고 과장하지 않는다(§5.1). 2026-11-25 작성자 확인.
 - `draft-post`는 주제와 메모를 보고 템플릿과 선택 블록을 이유와 함께 제안하고, 작성자 확인 후 초안을 만든다.
 
+### 5.8 시리즈 (2026-11-30 작성자 결정)
+
+작성자가 원하는 글만 묶는다. 이미 발행한 글도 나중에 넣을 수 있다.
+
+```yaml
+series: 블로그 만들기
+series_order: 1
+```
+
+- 같은 언어에서 `series` 이름이 글자까지 같은 글끼리 묶는다(앞뒤 공백은 무시). 시리즈를 따로 정의하는 파일은 없다. 이름을 잘못 쓰면 다른 시리즈가 되며 검사로 잡지 못한다.
+- 순서는 발행일이 아니라 `series_order`를 따른다. 번호는 겹치면 안 되고, 비어 있어도 된다. 화면의 번호와 `2/3`은 지금 보이는 글 기준으로 1부터 다시 센다.
+- 번역본에는 번역한 시리즈 이름과 원문과 같은 `series_order`를 적는다. 이미 있는 번역본은 직접 고친다.
+  - 원문과 번역본의 시리즈 유무나 `series_order`가 다르면 검사가 경고한다. 한 언어에만 넣을 수 있으므로 실패시키지 않는다.
+  - `translate_post`는 같은 시리즈의 번역본이 쓰는 이름과 다른 이름을 거부한다. 이름을 바꾸려면 기존 글 파일을 직접 고친다.
+- 공개 글(§5.5)이 2편 이상일 때만 상자를 보인다. 모양은 §6.1이다.
+- 시리즈 목록 페이지는 만들지 않는다. 이전·다음 글 버튼은 시리즈와 상관없이 발행일순이다.
+- AI는 작성자가 요청할 때만 시리즈를 만들거나 바꾼다.
+
 ## 6. 페이지 요구사항
 
 ### 공통 레이아웃
@@ -249,6 +271,7 @@ slug 규칙:
 | 이미지·구분선 | 이미지 모서리 둥글게, 구분선은 점선 | CSS |
 | 글 카드 | 제목·메타·본문을 흰 카드 하나에 담는다. 제목 왼쪽 강조 막대 | 레이아웃 |
 | 메타 줄 | 발행일, 수정일, 카테고리, 작성자. 항목마다 아이콘 상자 | 레이아웃 |
+| 시리즈 상자 | 제목·메타 아래, 본문(cover) 위. 번역 안내와 disclosure가 있으면 그 아래. 접힌 상태로 시작하고 첫 줄에 "시리즈" 표시, 이름, `2/3`을 둔다. 첫 줄을 누르면 번호 목록이 펼쳐지고 지금 글은 굵은 강조색이다. 상자 안에는 이전·다음 화살표를 두지 않는다. 펼침 상태는 저장하지 않고, 검색 색인에서 뺀다(§5.8) | `<details>`(JS 없음) |
 | 이전·다음 글 | 카드 밖 두 개의 버튼(화살표 + 제목) | 레이아웃 |
 | 목차 | h2(번호)·h3. 본문 오른쪽 기둥 위쪽, 본문 윗선에서 시작해 따라온다. 화면에 보이는 구간을 점선 상자로 표시. 1536px 미만 화면에서는 숨긴다 | 빌드 + JS(표시만) |
 | 맨 위로 버튼 | 본문 오른쪽 기둥 아래. 스크롤 중엔 화면 아래에 붙고, 끝에서는 본문 아랫선(이전·다음 글 버튼)에 맞춰 멈춘다. 본문 옆 여백이 좁으면 화면 오른쪽 아래. 조금 내려오면 나타난다 | `#top` 링크 + JS(표시만) |
@@ -338,7 +361,7 @@ slug 규칙:
   |---|---|---|
   | 한국어 | `src/content/posts/<slug>.md` | `/post/<slug>/` |
   | 영어 | `src/content/posts/en/<slug>.md` | `/en/post/<slug>/` |
-- frontmatter: 모든 글에 `lang`(기본 `ko`). 번역본에는 `translated_from`(원문 언어)과 `status: draft`, `ai_assisted: true`.
+- frontmatter: 모든 글에 `lang`(기본 `ko`). 번역본에는 `translated_from`(원문 언어)과 `status: draft`, `ai_assisted: true`. 원문이 시리즈 글이면 번역한 `series` 이름과 원문의 `series_order`(§5.8).
 - 자동 생성: `publish-post`로 원문을 발행할 때 블로그 MCP 서버의 `translate_post` 도구로 반대 언어 번역 초안을 만든다(§9.4). 번역문은 MCP 클라이언트의 모델이 쓰고, 도구는 형식 검사와 파일 저장을 한다.
   - 영어 번역 문체(2026-11-27 작성자 결정). `translate_post` 도구 설명에 담는다. 도구가 코드로 검사하지는 못하므로 검수에서 확인한다.
     - CEFR B2 이하의 읽기 쉬운 미국식 영어. 개발자가 쓰는 기술 용어는 예외이며 쉬운 말로 바꾸지 않는다.
@@ -395,7 +418,7 @@ slug 규칙:
   |---|---|
   | `list_posts` | 글 목록, 언어, 상태, 번역본 유무 |
   | `check_post` | 한 편에 대해 스키마와 콘텐츠 검사 |
-  | `translate_post` | published 원문 1편의 반대 언어 번역 초안 저장. `status: draft`, `ai_assisted: true`, `translated_from` 강제 |
+  | `translate_post` | published 원문 1편의 반대 언어 번역 초안 저장. `status: draft`, `ai_assisted: true`, `translated_from` 강제. 원문이 시리즈 글이면 번역한 이름을 받고 `series_order`는 원문에서 복사. 같은 시리즈의 번역본과 이름이 다르면 거부 |
   | `list_templates` | 글 템플릿 목록과 각 템플릿을 쓰는 경우(§5.7) |
   | `create_draft` | 새 초안 파일 생성. `status: draft`, `ai_assisted: true` 강제. 템플릿과 선택 블록을 고를 수 있다 |
 - 하지 않는 것: commit, push, PR 생성, status를 reviewed·published로 바꾸기. 이것들은 기존 절차(사용자 승인, `create-pr`, `publish-post`)를 따른다.

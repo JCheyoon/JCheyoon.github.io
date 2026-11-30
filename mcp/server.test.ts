@@ -24,6 +24,17 @@ async function call(name: string, args: Record<string, unknown> = {}) {
   return { isError: Boolean(result.isError), data: JSON.parse(text) };
 }
 
+/** 샘플을 바탕으로 만든 published 한국어 원문 */
+const published = (slug: string, extra = "") =>
+  readFileSync(join(root, POSTS, "template-check.md"), "utf8")
+    .replace("slug: template-check", `slug: ${slug}`)
+    .replace("status: draft", "status: published")
+    .replace(/^reviewed_at:$/m, "reviewed_at: 2026-11-25")
+    .replace(/^reviewed_by:$/m, "reviewed_by: test")
+    .replace(/^review_notes:$/m, "review_notes: test")
+    .replace(/^published_at:$/m, "published_at: 2026-11-25")
+    .replace(/^disclosure:$/m, `disclosure:${extra}`);
+
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "blog-mcp-test-"));
   // 샘플 글(template-check*)만 복사한다. 실제 글까지 복사하면 글을 발행할 때마다 목록 테스트의 기대값이 달라진다
@@ -35,17 +46,12 @@ before(async () => {
   cpSync(join(REPO, "src/assets/posts"), join(root, "src/assets/posts"), { recursive: true });
 
   // 번역할 수 있는 published 원문: 하나는 그대로, 하나는 disclosure가 있는 글
-  const published = (slug: string, extra = "") =>
-    readFileSync(join(root, POSTS, "template-check.md"), "utf8")
-      .replace("slug: template-check", `slug: ${slug}`)
-      .replace("status: draft", "status: published")
-      .replace(/^reviewed_at:$/m, "reviewed_at: 2026-11-25")
-      .replace(/^reviewed_by:$/m, "reviewed_by: test")
-      .replace(/^review_notes:$/m, "review_notes: test")
-      .replace(/^published_at:$/m, "published_at: 2026-11-25")
-      .replace(/^disclosure:$/m, `disclosure:${extra}`);
   writeFileSync(join(root, POSTS, "pub-post.md"), published("pub-post"));
   writeFileSync(join(root, POSTS, "pub-image.md"), published("pub-image"));
+  writeFileSync(
+    join(root, POSTS, "pub-series.md"),
+    published("pub-series").replace(/^disclosure:$/m, "disclosure:\nseries: 테스트 시리즈\nseries_order: 2"),
+  );
   writeFileSync(join(root, POSTS, "pub-affiliate.md"), published("pub-affiliate", " 이 글의 링크로 구매하면 작성자가 수수료를 받습니다."));
 
   // 검사가 잡아야 하는 글: published인데 검수 기록과 발행일이 없고, 보완 표시가 남아 있다
@@ -86,7 +92,7 @@ describe("list_posts", () => {
     const { data: en } = await call("list_posts", { lang: "en" });
     assert.ok(en.length > 0 && en.every((p: any) => p.lang === "en"));
     const { data: published } = await call("list_posts", { status: "published" });
-    assert.deepEqual(published.map((p: any) => p.slug).sort(), ["broken-post", "pub-affiliate", "pub-image", "pub-post"]);
+    assert.deepEqual(published.map((p: any) => p.slug).sort(), ["broken-post", "pub-affiliate", "pub-image", "pub-post", "pub-series"]);
   });
 });
 
@@ -110,6 +116,70 @@ describe("check_post", () => {
     const { isError, data } = await call("check_post", { slug: "no-such-post" });
     assert.equal(isError, true);
     assert.match(data.error, /no-such-post/);
+  });
+});
+
+describe("시리즈 검사", () => {
+  const write = (slug: string, extra: string) =>
+    writeFileSync(
+      join(root, POSTS, `${slug}.md`),
+      readFileSync(join(root, POSTS, "template-check.md"), "utf8")
+        .replace("slug: template-check", `slug: ${slug}`)
+        .replace(/^disclosure:$/m, `disclosure:\n${extra}`),
+    );
+  const errorsOf = async (slug: string) => (await call("check_post", { slug })).data.errors.join("\n");
+  const remove = (...slugs: string[]) => slugs.forEach((slug) => rmSync(join(root, POSTS, `${slug}.md`)));
+
+  test("series와 series_order 중 하나만 쓰면 오류다", async () => {
+    write("series-name-only", "series: 반쪽");
+    write("series-order-only", "series_order: 1");
+    assert.match(await errorsOf("series-name-only"), /함께 쓴다/);
+    assert.match(await errorsOf("series-order-only"), /함께 쓴다/);
+    remove("series-name-only", "series-order-only");
+  });
+
+  test("같은 시리즈의 순서 번호가 겹치면 두 글 모두 오류다", async () => {
+    write("series-dup-a", "series: 겹침\nseries_order: 1");
+    write("series-dup-b", "series: 겹침\nseries_order: 1");
+    assert.match(await errorsOf("series-dup-a"), /series-dup-b\.md와 겹친다/);
+    assert.match(await errorsOf("series-dup-b"), /series-dup-a\.md와 겹친다/);
+    remove("series-dup-a", "series-dup-b");
+  });
+});
+
+describe("원문과 번역본의 시리즈 설정", () => {
+  const slug = "series-pair";
+  const paths = [`${POSTS}/${slug}.md`, `${POSTS}/en/${slug}.md`];
+  /** 원문과 번역본에 각각 시리즈 설정을 넣고 번역본의 검사 결과를 돌려준다 */
+  const check = async (ko: string, en: string) => {
+    [ko, en].forEach((extra, i) => {
+      const sample = paths[i].replace(slug, "template-check");
+      const text = readFileSync(join(root, sample), "utf8")
+        .replace("slug: template-check", `slug: ${slug}`)
+        .replace(/^disclosure:$/m, `disclosure:\n${extra}`);
+      writeFileSync(join(root, paths[i]), text);
+    });
+    const { data } = await call("check_post", { slug, lang: "en" });
+    paths.forEach((path) => rmSync(join(root, path)));
+    return data;
+  };
+
+  test("번호가 같으면 이름이 달라도 경고하지 않는다", async () => {
+    const data = await check("series: 짝\nseries_order: 1", "series: Pair\nseries_order: 1");
+    assert.doesNotMatch(data.warnings.join("\n"), /시리즈 설정이 다르다/);
+  });
+
+  test("번호가 다르거나 한쪽에만 있으면 경고하고, 실패시키지는 않는다", async () => {
+    const cases = [
+      ["series: 짝\nseries_order: 1", "series: Pair\nseries_order: 2"],
+      ["series: 짝\nseries_order: 1", ""],
+      ["", "series: Pair\nseries_order: 1"],
+    ];
+    for (const [ko, en] of cases) {
+      const data = await check(ko, en);
+      assert.match(data.warnings.join("\n"), /시리즈 설정이 다르다/, `${ko} / ${en}`);
+      assert.equal(data.ok, true, data.errors.join("\n"));
+    }
   });
 });
 
@@ -221,6 +291,34 @@ describe("translate_post", () => {
   test("원문이 없으면 거부한다", () => rejects({ slug: "no-such-post" }, /원문 no-such-post가 없다/));
   test("원문에 disclosure가 있으면 번역한 문구가 필요하다", () =>
     rejects({ slug: "pub-affiliate" }, /disclosure/));
+
+  test("원문이 시리즈 글이면 번역한 이름을 받고 순서는 원문에서 가져온다", async () => {
+    await rejects({ slug: "pub-series" }, /번역한 series 이름/);
+    assert.equal(existsSync(join(root, POSTS, "en/pub-series.md")), false);
+    const { isError, data } = await call("translate_post", { ...translation, slug: "pub-series", series: "Test series" });
+    assert.equal(isError, false, JSON.stringify(data));
+    assert.match(read(data.path), /^series: Test series$/m);
+    assert.match(read(data.path), /^series_order: 2$/m);
+  });
+
+  test("같은 시리즈의 번역본과 다른 이름은 기존 이름을 알려 주고 거부한다", async () => {
+    const series = (slug: string, order: number) =>
+      writeFileSync(
+        join(root, POSTS, `${slug}.md`),
+        published(slug).replace(/^disclosure:$/m, `disclosure:\nseries: 이름 맞추기\nseries_order: ${order}`),
+      );
+    series("pub-name-1", 1);
+    series("pub-name-2", 2);
+    const first = await call("translate_post", { ...translation, slug: "pub-name-1", series: "Same name" });
+    assert.equal(first.isError, false, JSON.stringify(first.data));
+
+    await rejects({ slug: "pub-name-2", series: "Other name" }, /'Same name' 이름을 쓴다/);
+    assert.equal(existsSync(join(root, POSTS, "en/pub-name-2.md")), false);
+    const second = await call("translate_post", { ...translation, slug: "pub-name-2", series: "Same name" });
+    assert.equal(second.isError, false, JSON.stringify(second.data));
+  });
+
+  test("원문에 시리즈가 없으면 번역본에만 정할 수 없다", () => rejects({ slug: "pub-affiliate", disclosure: "Disclosure", series: "Test series" }, /원문에 series가 없다/));
 
   test("본문 이미지 경로가 번역본 위치에서 보이지 않으면 바른 경로를 알려 주고 거부한다", async () => {
     const img = (path: string) => `![Site icon](${path}/assets/posts/template-check/sample-icon.png)`;

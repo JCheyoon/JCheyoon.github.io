@@ -70,6 +70,10 @@ export function postSchema<Src extends z.ZodType>(coverSrc: Src) {
           }),
         )
         .default([]),
+      /** 시리즈 이름(SPEC §5.8). 같은 언어에서 이름이 같은 글끼리 묶인다 */
+      series: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+      /** 시리즈 안의 순서 */
+      series_order: z.preprocess(emptyToUndefined, z.number().int().positive("series_order는 1 이상의 정수다").optional()),
       cover: z
         .object({
           src: coverSrc,
@@ -80,6 +84,13 @@ export function postSchema<Src extends z.ZodType>(coverSrc: Src) {
     .superRefine((data, ctx) => {
       if (data.linkedin && data.lang !== "en") {
         ctx.addIssue({ code: "custom", path: ["linkedin"], message: "LinkedIn에는 영어 글만 올린다(SPEC §9.3)" });
+      }
+      if ((data.series === undefined) !== (data.series_order === undefined)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [data.series === undefined ? "series" : "series_order"],
+          message: "series와 series_order는 함께 쓴다(SPEC §5.8)",
+        });
       }
       if (data.translated_from !== undefined) {
         if (data.translated_from === data.lang) {
@@ -243,6 +254,22 @@ export function checkPosts(sources: PostSource[], { schema = false } = {}): Chec
     }
   }
 
+  // 시리즈(SPEC §5.8): 같은 언어의 같은 시리즈에서 순서 번호가 겹치면 안 된다. 어느 글을 검사해도 보이게 두 글 모두에 알린다.
+  const orders = new Map<string, PostSource>(); // "<lang>/<series>/<order>" → 글
+  for (const { source, front } of entries.values()) {
+    if (!front.series || !front.series_order) continue;
+    const series = String(front.series).trim();
+    const key = JSON.stringify([source.dirLang, series, front.series_order]);
+    const dup = orders.get(key);
+    if (!dup) {
+      orders.set(key, source);
+      continue;
+    }
+    for (const [mine, other] of [[source, dup], [dup, source]]) {
+      errors.push(`${mine.path}: 시리즈 '${series}'의 series_order ${front.series_order}이 ${other.path}와 겹친다`);
+    }
+  }
+
   // 번역본: 반대 언어 폴더에 같은 slug의 원문이 있어야 한다
   for (const [key, { source, front }] of entries) {
     const from = front.translated_from as Lang | undefined;
@@ -252,6 +279,11 @@ export function checkPosts(sources: PostSource[], { schema = false } = {}): Chec
     if (!original) {
       errors.push(`${source.path}: 원문(${from}, slug ${slug})이 없다`);
       continue;
+    }
+    // 시리즈 설정이 두 언어에서 다르면 경고한다(SPEC §5.8). 한 언어에만 넣는 것은 작성자의 선택일 수 있어 막지는 않는다.
+    const [mine, theirs] = [front, original.front].map((f) => (f.series ? `series_order ${f.series_order}` : "시리즈 없음"));
+    if (mine !== theirs) {
+      warnings.push(`${source.path}: 원문(${original.source.path})과 시리즈 설정이 다르다(원문 ${theirs}, 번역본 ${mine})`);
     }
     // 검수를 마친 번역본인데 그 뒤에 원문이 고쳐졌으면 재검수 대상이다(SPEC §9.2). 발행은 막지 않고 경고만 낸다.
     const updated = original.front.updated_at ? new Date(original.front.updated_at as string) : undefined;

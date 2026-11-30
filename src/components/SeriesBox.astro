@@ -1,0 +1,42 @@
+---
+// 시리즈 상자(SPEC §6.1). 접힌 상태로 시작하고 <details>로 펼친다(JS 없음).
+import Icon from "./Icon.astro";
+import { postUrl, type Post } from "../lib/posts";
+import { ui, type Lang } from "../i18n";
+
+interface Props {
+  name: string;
+  /** 시리즈 순서대로 정렬한 글. 지금 글을 포함한다 */
+  posts: Post[];
+  currentId: string;
+  lang: Lang;
+}
+
+const { name, posts, currentId, lang } = Astro.props;
+const position = posts.findIndex((p) => p.id === currentId) + 1;
+---
+
+<details class="group mt-5 rounded-xl border" data-pagefind-ignore>
+  <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 text-sm transition hover:bg-muted [&::-webkit-details-marker]:hidden">
+    <span class="flex-none rounded-md border border-accent-bar px-2 py-0.5 text-xs font-semibold text-accent-text">{ui[lang].series}</span>
+    <span class="min-w-0 flex-1 font-bold">{name}</span>
+    <span class="flex-none tabular-nums text-muted-foreground">{position}/{posts.length}</span>
+    <Icon name="chevron-down" class="h-5 w-5 flex-none text-muted-foreground group-open:rotate-180" />
+  </summary>
+  <ol class="space-y-1 border-t px-2 py-2 text-sm">
+    {
+      posts.map((p, i) => (
+        <li>
+          <a
+            href={postUrl(p)}
+            aria-current={p.id === currentId ? "page" : undefined}
+            class="flex gap-2 rounded-lg px-2 py-1.5 transition hover:bg-muted hover:text-accent-text aria-[current=page]:font-bold aria-[current=page]:text-accent-text"
+          >
+            <span class="flex-none tabular-nums">{i + 1}.</span>
+            <span>{p.data.title}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</details>

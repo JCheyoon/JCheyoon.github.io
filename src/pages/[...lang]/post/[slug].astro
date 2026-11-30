@@ -9,9 +9,10 @@ import Icon from "../../../components/Icon.astro";
 import Toc from "../../../components/Toc.astro";
 import TocSheet from "../../../components/TocSheet.astro";
 import Comments from "../../../components/Comments.astro";
+import SeriesBox from "../../../components/SeriesBox.astro";
 import { site } from "../../../site.config";
 import { categoryName, categoryUrl, getCategory } from "../../../data/categories";
-import { formatDate, getVisiblePosts, isoDate, ogImageUrl, postDate, postUrl, tagUrl, type Post } from "../../../lib/posts";
+import { formatDate, getSeriesPosts, getVisiblePosts, isoDate, ogImageUrl, postDate, postUrl, tagUrl, type Post } from "../../../lib/posts";
 import { langPaths, localizePath, otherLang, ui } from "../../../i18n";
 
 export const getStaticPaths = (async () => {
@@ -28,6 +29,7 @@ export const getStaticPaths = (async () => {
           newer: posts[i - 1],
           older: posts[i + 1],
           translation: otherPosts.find((p) => p.data.slug === post.data.slug),
+          seriesPosts: getSeriesPosts(posts, post),
         },
       }));
     }),
@@ -40,9 +42,10 @@ interface Props {
   newer?: Post;
   older?: Post;
   translation?: Post;
+  seriesPosts: Post[];
 }
 
-const { post, newer, older, translation } = Astro.props;
+const { post, newer, older, translation, seriesPosts } = Astro.props;
 const { data } = post;
 const lang = data.lang;
 const t = ui[lang];
@@ -184,6 +187,9 @@ const jsonLd = [
         </p>
       )
     }
+
+    {/* 공개 글이 2편 이상인 시리즈만 보여 준다(SPEC §5.8) */}
+    {data.series && seriesPosts.length >= 2 && <SeriesBox name={data.series} posts={seriesPosts} currentId={post.id} lang={lang} />}
 
     {
       data.cover ? (

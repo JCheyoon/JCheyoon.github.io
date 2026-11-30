@@ -41,6 +41,13 @@ export async function getVisiblePosts(lang: Lang = "ko"): Promise<Post[]> {
   return posts.sort((a, b) => postDate(b).getTime() - postDate(a).getTime());
 }
 
+/** post와 같은 시리즈의 글을 series_order 순서로 돌려준다(SPEC §5.8). posts에는 같은 언어의 공개 대상 글을 넘긴다. */
+export function getSeriesPosts(posts: Post[], post: Post): Post[] {
+  const { series } = post.data;
+  if (!series) return [];
+  return posts.filter((p) => p.data.series === series).sort((a, b) => a.data.series_order! - b.data.series_order!);
+}
+
 /** 태그 페이지 주소(D13). 한국어 `/tag/<tag>/`, 영어 `/en/tag/<tag>/` */
 export function tagUrl(tag: string, lang: Lang = "ko"): string {
   return localizePath(lang, `/tag/${tag}/`);

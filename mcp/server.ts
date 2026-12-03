@@ -26,7 +26,7 @@ server.registerTool(
   {
     title: "글 목록",
     description:
-      "블로그 글 목록을 돌려준다. 각 글의 slug, 언어, 제목, 상태(draft/reviewed/published), 카테고리, 번역본 여부, 반대 언어 짝이 있는지를 담는다.",
+      "블로그 글 목록을 돌려준다. 각 글의 slug, 언어, 제목, 상태(draft/reviewed/published), 카테고리, 번역본 여부, 반대 언어 짝이 있는지를 담는다. 시리즈 글은 series와 series_order도 담는다.",
     inputSchema: z.object({
       lang: z.enum(LANGS).optional().describe("ko 또는 en. 생략하면 두 언어 모두"),
       status: z.enum(["draft", "reviewed", "published"]).optional().describe("생략하면 모든 상태"),
@@ -75,7 +75,7 @@ server.registerTool(
   {
     title: "초안 만들기",
     description:
-      "새 원문 초안 파일을 만든다. status는 항상 draft, ai_assisted는 항상 true로 기록된다. body를 주면 그 본문을, 없으면 template(+options)의 뼈대를 넣는다. 경험이 필요한 자리는 [경험 추가 필요: …], 출처 링크는 틀리면 글의 결론이 흔들리거나 독자가 잘못 결정할 문장(수치, 가격, 바뀔 수 있는 정책, 결론이 걸린 도구 동작, 인용)에만 달고 한 문서는 한 번만 링크한다. 필요한데 출처가 없으면 [출처 확인 필요]로 남긴다. 같은 slug의 글이 있거나 규칙에 어긋나면 파일을 만들지 않고 이유를 돌려준다. 번역본은 translate_post로 만든다.",
+      "새 원문 초안 파일을 만든다. status는 항상 draft, ai_assisted는 항상 true로 기록된다. body를 주면 그 본문을, 없으면 template(+options)의 뼈대를 넣는다. 경험이 필요한 자리는 [경험 추가 필요: …], 출처 링크는 틀리면 글의 결론이 흔들리거나 독자가 잘못 결정할 문장(수치, 가격, 바뀔 수 있는 정책, 결론이 걸린 도구 동작, 인용)에만 달고 한 문서는 한 번만 링크한다. 필요한데 출처가 없으면 [출처 확인 필요]로 남긴다. AI는 작성자가 요청할 때만 시리즈(series, series_order)를 넣는다(.claude/rules/content.md 시리즈). 이어지는 편은 list_posts로 같은 언어의 기존 이름과 번호를 확인해 이름을 글자 그대로 쓴다. 띄어쓰기나 대소문자만 다른 이름과 겹치는 번호는 거부한다. 같은 slug의 글이 있거나 규칙에 어긋나면 파일을 만들지 않고 이유를 돌려준다. 번역본은 translate_post로 만든다.",
     inputSchema: z.object({
       slug: z.string().describe("영문 소문자, 숫자, 하이픈. 파일명과 주소가 된다"),
       lang: z.enum(LANGS).default("ko").describe("원문 언어"),
@@ -88,6 +88,8 @@ server.registerTool(
       body: z.string().optional().describe("작성한 본문(Markdown, frontmatter 제외)"),
       template: z.string().optional().describe("기본 템플릿 이름 (list_templates의 name, kind: base)"),
       options: z.array(z.string()).optional().describe("선택 블록 이름 (kind: option)"),
+      series: z.string().optional().describe("작성자가 요청한 시리즈 이름. series_order와 함께 쓴다"),
+      series_order: z.number().optional().describe("시리즈 안의 순서(1 이상의 정수). series와 함께 쓴다"),
     }),
   },
   async (input) => written(createDraft(ROOT, input)),

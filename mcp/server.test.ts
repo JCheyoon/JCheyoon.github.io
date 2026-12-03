@@ -88,6 +88,16 @@ describe("list_posts", () => {
     assert.equal(enOriginal.has_counterpart, false);
   });
 
+  test("시리즈 글은 series와 series_order를 돌려준다", async () => {
+    const { data } = await call("list_posts", { lang: "ko" });
+    const inSeries = data.find((p: any) => p.slug === "template-check-series-2");
+    assert.equal(inSeries.series, "시리즈 검증용 샘플");
+    assert.equal(inSeries.series_order, 2);
+    const single = data.find((p: any) => p.slug === "template-check");
+    assert.equal("series" in single, false);
+    assert.equal("series_order" in single, false);
+  });
+
   test("언어와 상태로 거른다", async () => {
     const { data: en } = await call("list_posts", { lang: "en" });
     assert.ok(en.length > 0 && en.every((p: any) => p.lang === "en"));
@@ -253,6 +263,38 @@ describe("create_draft", () => {
   });
 
   test("본문도 템플릿도 없으면 거부한다", () => rejects({ slug: "t4" }, /body나 template/, `${POSTS}/t4.md`));
+
+  test("series와 series_order를 받아 초안에 쓴다", async () => {
+    const series = { body: "본문", series: " 새 시리즈 ", series_order: 1 };
+    const first = await call("create_draft", { ...draft, ...series, slug: "series-draft" });
+    assert.equal(first.isError, false, JSON.stringify(first.data));
+    assert.match(read(first.data.path), /^series: 새 시리즈$/m);
+    assert.match(read(first.data.path), /^series_order: 1$/m);
+    const next = await call("create_draft", { ...draft, ...series, slug: "series-draft-2", series_order: 2 });
+    assert.equal(next.isError, false, JSON.stringify(next.data));
+  });
+
+  test("series와 series_order 중 하나만 주면 거부한다", async () => {
+    await rejects({ slug: "s1", body: "본문", series: "반쪽" }, /함께 쓴다/, `${POSTS}/s1.md`);
+    await rejects({ slug: "s2", body: "본문", series_order: 1 }, /함께 쓴다/, `${POSTS}/s2.md`);
+  });
+
+  test("같은 시리즈의 순서 번호가 겹치면 거부한다", () =>
+    rejects(
+      { slug: "s3", body: "본문", series: "시리즈 검증용 샘플", series_order: 1 },
+      /series_order 1이 .*template-check-series-1\.md와 겹친다/,
+      `${POSTS}/s3.md`,
+    ));
+
+  test("같은 언어의 시리즈와 띄어쓰기나 대소문자만 다른 이름은 기존 이름을 알려 주고 거부한다", async () => {
+    const args = { body: "본문", series_order: 3 };
+    await rejects({ ...args, slug: "s4", series: "시리즈검증용  샘플" }, /'시리즈 검증용 샘플' 이름을 쓴다/, `${POSTS}/s4.md`);
+    await rejects({ ...args, slug: "s5", series: "시리즈 검증용 샘플".normalize("NFD") }, /'시리즈 검증용 샘플' 이름을 쓴다/, `${POSTS}/s5.md`);
+    await rejects({ ...args, slug: "s6", lang: "en", series: "series check SAMPLE" }, /'Series check sample' 이름을 쓴다/, `${POSTS}/en/s6.md`);
+    // 다른 언어의 시리즈 이름과는 비교하지 않는다
+    const other = await call("create_draft", { ...draft, ...args, slug: "s7", series: "series check SAMPLE" });
+    assert.equal(other.isError, false, JSON.stringify(other.data));
+  });
 });
 
 describe("translate_post", () => {

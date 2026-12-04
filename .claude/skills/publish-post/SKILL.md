@@ -51,5 +51,6 @@ description: status가 reviewed인 블로그 글만 published로 바꾸고, 빌�
 
 ## 6. 커밋과 PR
 - 원문과 번역본을 `publish/<slug>` 브랜치에 커밋한다.
+- push 직전에 `npm run dates:stamp`를 실행하고, 바뀐 것이 있으면 커밋한 뒤 PR 초안에 넣는다. 승인이 다음 날로 넘어가 `pre-push` 훅이 막으면 다시 맞추고 초안을 다시 보여 준다(SPEC §5.1 발행 날짜). 훅이 꺼져 있으면(`git config core.hooksPath`가 비어 있으면) `npm run hooks:install`을 안내한다.
 - `create-pr` 스킬로 PR 초안을 보여 주고, 사용자가 승인하면 push하고 PR을 연다.
 - merge와 배포는 사용자가 한다. merge가 곧 두 글의 발행 승인이다.

@@ -13,3 +13,6 @@
 | 굳이? | "Why bother?" | 2026-11-26 |
 | 신경 써야 할 서버가 사라졌다 | no server to maintain | 2026-11-26 |
 | 이렇게 걸렀다 | here's how I narrowed them down | 2026-11-26 |
+| (내) 눈으로 검증하다 | do the checking myself | 2026-12-04 |
+| 거슬리기 시작했다 | started to bother me | 2026-12-04 |
+| (내 룰을) 맹신하지 마 | not to blindly trust my rules | 2026-12-04 |

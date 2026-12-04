@@ -107,7 +107,7 @@ The 10% correction rate is the share of prompts that a regex labeled as a "corre
 
 The new regex was tuned on those same labels, so its numbers are likely better than reality. So I also judged a random sample by hand to estimate the real correction rate, and got about 13.3%.
 
-The 10% baseline in the results table was measured with the regex before the fix, and I left the baseline regex unchanged. I knew that questions such as "What are the conditions for running the EAS build again…" were wrongly counted as corrections, but I thought comparing by the same standard four weeks later mattered more. Instead, I decided to look at the hand-judged correction rate as well.
+The 10% baseline in the results table was measured with the new regex. The new regex still misses many corrections. Its recall is about 40%, so four weeks later I will compare both the regex number and the hand-judged correction rate.
 
 ### What the numbers did not decide
 

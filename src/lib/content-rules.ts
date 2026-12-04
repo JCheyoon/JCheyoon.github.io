@@ -280,6 +280,9 @@ export function checkPosts(sources: PostSource[], { schema = false } = {}): Chec
       errors.push(`${source.path}: 원문(${from}, slug ${slug})이 없다`);
       continue;
     }
+    if (String(front.created_at) !== String(original.front.created_at)) {
+      errors.push(`${source.path}: created_at(${front.created_at})이 원문(${original.source.path}, ${original.front.created_at})과 다르다`);
+    }
     // 시리즈 설정이 두 언어에서 다르면 경고한다(SPEC §5.8). 한 언어에만 넣는 것은 작성자의 선택일 수 있어 막지는 않는다.
     const [mine, theirs] = [front, original.front].map((f) => (f.series ? `series_order ${f.series_order}` : "시리즈 없음"));
     if (mine !== theirs) {

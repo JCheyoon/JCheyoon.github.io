@@ -149,6 +149,12 @@ slug 규칙:
 
 날짜 필드(`*_at`, `accessed`)는 작성자가 적은 **달력의 날짜**다(2026-11-26 작성자 결정). 새로 적을 때는 작성하는 컴퓨터 시간대의 오늘을 쓴다. 작성자가 어디에 있든 코드를 바꾸지 않는다. 사이트는 적힌 날짜를 시간대 변환 없이 그대로 보여 주고, 화면에 시간대를 표시하지 않는다.
 
+발행 날짜(2026-12-04 작성자 결정):
+- 원문과 번역본의 `created_at`은 항상 같다. `translate_post`는 원문 값을 복사한다.
+- 새로 발행하는 글의 `created_at`과 `published_at`은 push하는 날이다. `npm run dates:stamp`가 맞추고, git `pre-push` 훅(`.githooks/`, 저장소를 받은 뒤 한 번 `npm run hooks:install`)이 다르면 push를 막는다. push 뒤 다른 날에 merge해도 push한 날을 둔다.
+- 원문이 이미 발행된 뒤에 번역본만 내면 `created_at`은 원문 값을 따르고 `published_at`만 push한 날이다.
+- 이미 발행한 글의 날짜는 바꾸지 않는다.
+
 ### 5.2 빌드 실패 조건 (스키마와 검사 스크립트)
 
 - `status: published`인데 `reviewed_at`, `reviewed_by`, `published_at` 중 하나라도 없음
@@ -157,6 +163,7 @@ slug 규칙:
 - 목록에 없는 category, slug 형식 위반, slug 중복, alt 없는 이미지
 - `series`와 `series_order` 중 하나만 있음
 - 같은 언어의 같은 시리즈에서 `series_order`가 겹침(draft 포함)
+- 원문과 번역본의 `created_at`이 다름(draft 포함)
 
 ### 5.3 단일 소스 파일
 
@@ -418,7 +425,7 @@ series_order: 1
   |---|---|
   | `list_posts` | 글 목록, 언어, 상태, 번역본 유무. 시리즈 글은 `series`, `series_order` |
   | `check_post` | 한 편에 대해 스키마와 콘텐츠 검사 |
-  | `translate_post` | published 원문 1편의 반대 언어 번역 초안 저장. `status: draft`, `ai_assisted: true`, `translated_from` 강제. 원문이 시리즈 글이면 번역한 이름을 받고 `series_order`는 원문에서 복사. 같은 시리즈의 번역본과 이름이 다르면 거부 |
+  | `translate_post` | published 원문 1편의 반대 언어 번역 초안 저장. `status: draft`, `ai_assisted: true`, `translated_from` 강제. `created_at`은 원문에서 복사. 원문이 시리즈 글이면 번역한 이름을 받고 `series_order`는 원문에서 복사. 같은 시리즈의 번역본과 이름이 다르면 거부 |
   | `list_templates` | 글 템플릿 목록과 각 템플릿을 쓰는 경우(§5.7) |
   | `create_draft` | 새 초안 파일 생성. `status: draft`, `ai_assisted: true` 강제. 템플릿과 선택 블록을 고를 수 있다. 작성자가 요청하면 `series`와 `series_order`를 함께 받는다(§5.8). 같은 언어의 기존 시리즈와 띄어쓰기, 대소문자, 유니코드 정규화만 다른 이름은 기존 이름을 알려 주고 거부 |
 - 하지 않는 것: commit, push, PR 생성, status를 reviewed·published로 바꾸기. 이것들은 기존 절차(사용자 승인, `create-pr`, `publish-post`)를 따른다.

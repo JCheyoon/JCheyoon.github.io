@@ -318,7 +318,8 @@ describe("translate_post", () => {
     assert.equal(isError, false, JSON.stringify(data));
     assert.equal(data.path, `${POSTS}/en/pub-post.md`);
     const text = read(data.path);
-    for (const line of ["status: draft", "lang: en", "translated_from: ko", "ai_assisted: true", "category: etc", "title: Published post"]) {
+    const created = /^created_at: .+$/m.exec(read(`${POSTS}/pub-post.md`))![0];
+    for (const line of [created, "status: draft", "lang: en", "translated_from: ko", "ai_assisted: true", "category: etc", "title: Published post"]) {
       assert.match(text, new RegExp(`^${line}$`, "m"));
     }
     const { data: check } = await call("check_post", { slug: "pub-post", lang: "en" });

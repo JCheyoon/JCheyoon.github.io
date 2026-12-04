@@ -10,7 +10,7 @@ translated_from: ko
 ai_assisted: true
 audience: "The site owner checking the blog template"
 search_intent: "Not applicable (a check-only post that is never deployed)"
-created_at: 2026-11-25
+created_at: 2026-11-23
 reviewed_at:
 reviewed_by:
 review_notes:

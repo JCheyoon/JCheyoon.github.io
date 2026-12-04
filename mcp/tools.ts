@@ -311,7 +311,7 @@ export function translatePost(root: string, input: TranslationInput): WriteResul
     ai_assisted: true,
     audience: input.audience,
     search_intent: input.search_intent,
-    created_at: today(),
+    created_at: o.created_at,
     reviewed_at: null,
     reviewed_by: null,
     review_notes: null,

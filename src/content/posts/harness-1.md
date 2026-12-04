@@ -11,7 +11,7 @@ lang: ko
 ai_assisted: true
 audience: Claude Code 같은 코딩 에이전트를 실무에 쓰고 있고 규칙 문서만으로는 실수가 줄지 않아 훅·검사·워커 구조를 고민하는 개발자
 search_intent: 코딩 에이전트 작업 환경(하네스)을 만들기 전에 무엇을 측정해야 하는지 내 에이전트 사용 기록에서 어떤 문제를 찾을 수 있는지 알고 싶다
-created_at: 2026-12-03
+created_at: 2026-12-04
 reviewed_at: 2026-12-04
 reviewed_by: cheyoon
 review_notes: "8개 항목 점검에서 나온 수정 필요(첫 문단, 출처, 제목, 표현, 숫자 불일치)를 반영한 뒤 작성자 승인. 이 사이트만의 정보·최신성·중복·표시 항목은 통과."

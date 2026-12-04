@@ -416,11 +416,11 @@ series_order: 1
 - 도구 (첫 버전)
   | 도구 | 하는 일 |
   |---|---|
-  | `list_posts` | 글 목록, 언어, 상태, 번역본 유무 |
+  | `list_posts` | 글 목록, 언어, 상태, 번역본 유무. 시리즈 글은 `series`, `series_order` |
   | `check_post` | 한 편에 대해 스키마와 콘텐츠 검사 |
   | `translate_post` | published 원문 1편의 반대 언어 번역 초안 저장. `status: draft`, `ai_assisted: true`, `translated_from` 강제. 원문이 시리즈 글이면 번역한 이름을 받고 `series_order`는 원문에서 복사. 같은 시리즈의 번역본과 이름이 다르면 거부 |
   | `list_templates` | 글 템플릿 목록과 각 템플릿을 쓰는 경우(§5.7) |
-  | `create_draft` | 새 초안 파일 생성. `status: draft`, `ai_assisted: true` 강제. 템플릿과 선택 블록을 고를 수 있다 |
+  | `create_draft` | 새 초안 파일 생성. `status: draft`, `ai_assisted: true` 강제. 템플릿과 선택 블록을 고를 수 있다. 작성자가 요청하면 `series`와 `series_order`를 함께 받는다(§5.8). 같은 언어의 기존 시리즈와 띄어쓰기, 대소문자, 유니코드 정규화만 다른 이름은 기존 이름을 알려 주고 거부 |
 - 하지 않는 것: commit, push, PR 생성, status를 reviewed·published로 바꾸기. 이것들은 기존 절차(사용자 승인, `create-pr`, `publish-post`)를 따른다.
 - 비밀값을 쓰지 않는다. 번역문은 클라이언트의 모델이 쓰고 서버는 API를 호출하지 않는다.
 - 스킬(`draft-post`, `publish-post` 등)은 MCP 도구를 부르는 절차서로 남긴다.

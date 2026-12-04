@@ -15,6 +15,8 @@ export interface PostSummary {
   path: string;
   /** 번역본이면 원문 언어 */
   translated_from?: Lang;
+  series?: string;
+  series_order?: number;
   /** 반대 언어에 같은 slug의 글(원문 또는 번역본)이 있는지 */
   has_counterpart: boolean;
 }
@@ -31,6 +33,7 @@ function summarize(source: PostSource): Omit<PostSummary, "has_counterpart"> | u
     category: String(f.category ?? ""),
     path: source.path,
     ...(f.translated_from ? { translated_from: f.translated_from as Lang } : {}),
+    ...(f.series ? { series: String(f.series).trim(), series_order: f.series_order as number } : {}),
   };
 }
 
@@ -114,6 +117,8 @@ export interface DraftInput {
   body?: string;
   template?: string;
   options?: string[];
+  series?: string;
+  series_order?: number;
 }
 
 export type WriteResult = { ok: true; path: string; warnings: string[] } | { ok: false; errors: string[] };
@@ -163,6 +168,18 @@ function draftBody(root: string, input: DraftInput): { body: string } | { error:
   return { body: parts.join("\n\n") };
 }
 
+function seriesOf(source: PostSource): string {
+  const split = splitPost(source.raw);
+  return "error" in split ? "" : String(split.front.series ?? "").trim();
+}
+
+/** 같은 언어의 글이 쓰는 시리즈 이름 중 series와 띄어쓰기, 대소문자, 유니코드 정규화를 빼면 같은 것 */
+function similarSeriesNames(sources: PostSource[], series: string, lang: Lang): string[] {
+  const loose = (name: string) => name.normalize("NFC").replace(/\s/g, "").toLowerCase();
+  const names = sources.filter((s) => s.dirLang === lang).map(seriesOf);
+  return [...new Set(names.filter((n) => loose(n) === loose(series)))];
+}
+
 /**
  * 새 초안(원문)을 만든다(SPEC §9.4). 상태는 항상 draft, ai_assisted는 항상 true다.
  * 번역본은 translate_post로 만든다.
@@ -170,6 +187,14 @@ function draftBody(root: string, input: DraftInput): { body: string } | { error:
 export function createDraft(root: string, input: DraftInput): WriteResult {
   const body = draftBody(root, input);
   if ("error" in body) return { ok: false, errors: [body.error] };
+  const series = input.series?.trim();
+  if (series) {
+    const names = similarSeriesNames(readPostSources(root), series, input.lang);
+    if (names.length > 0 && !names.includes(series)) {
+      const list = names.map((n) => `'${n}'`).join(", ");
+      return { ok: false, errors: [`시리즈 '${series}'와 비슷한 시리즈가 이미 ${list} 이름을 쓴다. 같은 이름을 넘긴다`] };
+    }
+  }
   const front = {
     title: input.title,
     slug: input.slug,
@@ -188,6 +213,8 @@ export function createDraft(root: string, input: DraftInput): WriteResult {
     published_at: null,
     updated_at: null,
     disclosure: null,
+    ...(series ? { series } : {}),
+    ...(input.series_order !== undefined ? { series_order: input.series_order } : {}),
   };
   return writeChecked(root, input.lang, input.slug, renderPost(front, body.body));
 }
@@ -220,10 +247,6 @@ function moveRelative(path: string, from: Lang, to: Lang): string {
 
 /** 원문 언어의 series와 짝인(같은 slug) 반대 언어 글들이 이미 쓰는 시리즈 이름 */
 function pairedSeriesNames(sources: PostSource[], series: string, from: Lang): string[] {
-  const seriesOf = (s: PostSource) => {
-    const split = splitPost(s.raw);
-    return "error" in split ? "" : String(split.front.series ?? "").trim();
-  };
   const slugs = new Set(sources.filter((s) => s.dirLang === from && seriesOf(s) === series).map((s) => s.name));
   const names = sources.filter((s) => s.dirLang !== from && slugs.has(s.name)).map(seriesOf);
   return [...new Set(names.filter(Boolean))];

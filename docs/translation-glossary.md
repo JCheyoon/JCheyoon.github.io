@@ -16,3 +16,6 @@
 | (내) 눈으로 검증하다 | do the checking myself | 2026-12-04 |
 | 거슬리기 시작했다 | started to bother me | 2026-12-04 |
 | (내 룰을) 맹신하지 마 | not to blindly trust my rules | 2026-12-04 |
+| 규칙 문장은 읽히기는 해도 지켜진다는 보장은 없었다 | The agent read the rule. It just didn't always follow it. | 2026-12-07 |
+| (룰과 스킬을) 다듬다 | rewrite (my rules and skills) | 2026-12-07 |
+| 오탐 | false positive | 2026-12-07 |

@@ -19,3 +19,6 @@
 | 규칙 문장은 읽히기는 해도 지켜진다는 보장은 없었다 | The agent read the rule. It just didn't always follow it. | 2026-12-07 |
 | (룰과 스킬을) 다듬다 | rewrite (my rules and skills) | 2026-12-07 |
 | 오탐 | false positive | 2026-12-07 |
+| (코드를) 맡기다 | delegate (code to local workers) | 2026-12-14 |
+| 규칙에 구멍이 있었다 | There was a loophole in the rule. | 2026-12-14 |
+| 어긋난 것 | Problem | 2026-12-14 |

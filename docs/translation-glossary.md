@@ -22,3 +22,6 @@
 | (코드를) 맡기다 | delegate (code to local workers) | 2026-12-14 |
 | 규칙에 구멍이 있었다 | There was a loophole in the rule. | 2026-12-14 |
 | 어긋난 것 | Problem | 2026-12-14 |
+| (화면을) 눈으로 찾았다 | I found it by looking at the screen. | 2026-12-18 |
+| 확인했다는 보고에 섞여 나오다 | gets through under a "checked" report | 2026-12-18 |
+| 마지막에 사람이 보는 것을 없애지는 못한다 | can't replace a person doing the final look | 2026-12-18 |

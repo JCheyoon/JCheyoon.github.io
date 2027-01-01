@@ -25,3 +25,5 @@
 | (화면을) 눈으로 찾았다 | I found it by looking at the screen. | 2026-12-18 |
 | 확인했다는 보고에 섞여 나오다 | gets through under a "checked" report | 2026-12-18 |
 | 마지막에 사람이 보는 것을 없애지는 못한다 | can't replace a person doing the final look | 2026-12-18 |
+| 규칙 문장은 계속 새었다 | the rule sentences kept leaking | 2027-01-01 |
+| 잠금장치처럼 조이는 방향만 가능 | Like a ratchet strap, it can only tighten, never loosen. | 2027-01-01 |

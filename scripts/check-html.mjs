@@ -35,7 +35,8 @@ function walk(dir) {
 }
 
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map((m) => attrs(m[0]));
+// 속성 안의 `>`(HTML5에서 합법)는 태그 끝이 아니다. 따옴표 밖의 `>`에서만 끝난다.
+const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b(?:[^>"]|"[^"]*")*>`, "gi"))].map((m) => attrs(m[0]));
 const meta = (html, key, value) => tags(html, "meta").find((a) => a[key] === value)?.content;
 const stripTags = (html) =>
   html
